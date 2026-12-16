@@ -1,3 +1,9 @@
+[workspace]
+# Publish after merging the release PR, including for the initial release.
+release_always = false
+publish_all_features = true
+publish_no_verify = false
+
 [changelog]
 commit_preprocessors = [
   # Replace the issue number with the link.
@@ -5,7 +11,6 @@ commit_preprocessors = [
 ]
 
 link_parsers = [
-  # Extract all GitHub issues and PRs and generate URLs linking to them.
-  # The link text will be the matching pattern.
+  # Extract GitHub issue and PR references.
   { pattern = "#(\\d+)", href = "https://github.com/jettify/smartaudio/issues/$1" },
 ]

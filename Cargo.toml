@@ -28,33 +28,42 @@ include = [
 ]
 
 [dependencies]
-defmt = { version = "1.0.1", optional = true }
+defmt = { version = "1.2.0", optional = true }
 
 [features]
 defmt = ["dep:defmt"]
 
 [lints.clippy]
-unwrap_used = "forbid"
-expect_used = "forbid"
+# Explicit panics and aborts
+unwrap_used = "deny"
+expect_used = "deny"
 panic = "deny"
-todo = "warn"
-exit = "deny"
-try_err = "deny"
+todo = "deny"
 unimplemented = "deny"
-print_stdout = "warn"
-print_stderr = "warn"
-must_use_candidate = "allow"
-allow_attributes_without_reason = "deny"
-allow_attributes = "deny"
-dbg_macro = "warn"
-infinite_loop = "warn"
-map_err_ignore = "deny"
-rest_pat_in_fully_bound_structs = "warn"
-return_and_then = "warn"
-undocumented_unsafe_blocks = "deny"
-string_slice = "warn"
-unneeded_field_pattern = "warn"
-missing_assert_message = "warn"
-redundant_type_annotations = "warn"
+unreachable = "deny"
+exit = "deny"
+
+# Implicit panics (bounds, slicing, pattern matching)
 indexing_slicing = "deny"
-let_underscore_must_use = "deny"
+string_slice = "deny"
+panic_in_result_fn = "deny"
+fallible_impl_from = "deny"
+
+# Arithmetic & casting safety
+arithmetic_side_effects = "warn"
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+cast_sign_loss = "warn"
+
+# Embedded and stack safety
+large_stack_arrays = "deny"
+large_types_passed_by_value = "warn"
+large_futures = "warn"
+
+# Error handling and code hygiene
+allow_attributes_without_reason = "deny"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+map_err_ignore = "deny"
+try_err = "deny"
+return_and_then = "warn"
