@@ -36,14 +36,16 @@ pub fn frame_payload(
     let payload_size = payload.len();
     let payload_length =
         u8::try_from(payload_size).map_err(|_error| SmartAudioError::InvalidPayloadLength)?;
-    let frame_len = 2 + 1 + 1 + payload_size + 1;
-    if buffer.len() < frame_len {
-        return Err(SmartAudioError::BufferTooSmall(frame_len));
-    }
+    const FRAME_OVERHEAD: usize = 2 + 1 + 1 + 1; // Header, command, length, and CRC.
+    let frame_len = payload_size
+        .checked_add(FRAME_OVERHEAD)
+        .ok_or(SmartAudioError::InvalidPayloadLength)?;
     let frame = buffer
         .get_mut(..frame_len)
         .ok_or(SmartAudioError::BufferTooSmall(frame_len))?;
-    let (head, crc_slot) = frame.split_at_mut(frame_len - 1);
+    let (crc_byte, head) = frame
+        .split_last_mut()
+        .ok_or(SmartAudioError::InvalidPayloadLength)?;
     let (header, body) = head.split_at_mut(4);
     let [h1, h2, cmd, len] = header else {
         return Err(SmartAudioError::InvalidPayloadLength);
@@ -54,11 +56,7 @@ pub fn frame_payload(
     *len = payload_length;
     body.copy_from_slice(payload);
 
-    let crc = crc8_dvb_s2(head);
-    let [crc_byte] = crc_slot else {
-        return Err(SmartAudioError::InvalidPayloadLength);
-    };
-    *crc_byte = crc;
+    *crc_byte = crc8_dvb_s2(head);
     Ok(frame_len)
 }
 
@@ -100,9 +98,9 @@ impl<'a> TryFrom<&'a [u8]> for RawSmartAudioFrame<'a> {
         let (&crc, payload) = tail
             .split_last()
             .ok_or(SmartAudioError::InvalidPayloadLength)?;
-        let crc_data = bytes
-            .get(2..bytes.len() - 1)
-            .ok_or(SmartAudioError::InvalidPayloadLength)?;
+        let [_, _, crc_data @ .., _] = bytes else {
+            return Err(SmartAudioError::InvalidPayloadLength);
+        };
         let calculated_crc = crc8_dvb_s2(crc_data);
         if crc != calculated_crc {
             return Err(SmartAudioError::InvalidCrc {

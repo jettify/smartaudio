@@ -189,9 +189,15 @@ impl SmartAudioParser {
         input: &mut &[u8],
         target_len: usize,
     ) -> Result<(), SmartAudioError> {
-        let count = (target_len - self.buffered_len).min(input.len());
+        let remaining = target_len
+            .checked_sub(self.buffered_len)
+            .ok_or(SmartAudioError::InvalidPayloadLength)?;
+        let count = remaining.min(input.len());
         let (bytes, rest) = input.split_at(count);
-        let end = self.buffered_len + count;
+        let end = self
+            .buffered_len
+            .checked_add(count)
+            .ok_or(SmartAudioError::InvalidPayloadLength)?;
         self.buffer
             .get_mut(self.buffered_len..end)
             .ok_or(SmartAudioError::InvalidPayloadLength)?

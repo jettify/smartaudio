@@ -115,10 +115,19 @@ pub struct SetModeCommand {
 
 impl SmartAudioCommand for SetModeCommand {
     fn to_bytes(&self, buffer: &mut [u8]) -> Result<usize, SmartAudioError> {
-        let mode = (u8::from(self.pitmode_in_range_active) * set_mode_flags::PITMODE_IN_RANGE)
-            | (u8::from(self.pitmode_out_range_active) * set_mode_flags::PITMODE_OUT_RANGE)
-            | (u8::from(self.quit_pitmode) * set_mode_flags::QUIT_PITMODE)
-            | (u8::from(self.unlocked) * set_mode_flags::UNLOCKED);
+        let mut mode = 0;
+        if self.pitmode_in_range_active {
+            mode |= set_mode_flags::PITMODE_IN_RANGE;
+        }
+        if self.pitmode_out_range_active {
+            mode |= set_mode_flags::PITMODE_OUT_RANGE;
+        }
+        if self.quit_pitmode {
+            mode |= set_mode_flags::QUIT_PITMODE;
+        }
+        if self.unlocked {
+            mode |= set_mode_flags::UNLOCKED;
+        }
         let payload = [mode];
         frame_payload(buffer, command::SET_MODE, &payload)
     }
